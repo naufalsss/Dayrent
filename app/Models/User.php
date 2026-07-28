@@ -11,7 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 // FIX SAKTI: Tambahkan 'role' ke dalam daftar PHP Attributes Fillable di bawah ini
-#[Fillable(['name', 'email', 'password', 'role'])]
+#[Fillable(['name', 'email', 'password', 'role', 'whatsapp_number', 'nik', 'ktp_image'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

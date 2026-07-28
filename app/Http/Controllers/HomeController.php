@@ -82,6 +82,16 @@ class HomeController extends Controller
 
     public function checkout($id)
     {
+        // =========================================================================
+        // GATEKEEPER KYC: Verifikasi NIK & Foto KTP Wajib Sebelum Checkout
+        // =========================================================================
+        $user = auth()->user();
+        if (empty($user->nik) || empty($user->ktp_image)) {
+            return redirect('/profile/complete')
+                ->with('error', 'Akses Ditolak! Harap lengkapi NIK dan Foto KTP Anda di halaman profil sebelum melakukan penyewaan unit.');
+        }
+        // =========================================================================
+
         // Ambil data unit barang riil dari DB beserta kategorinya
         $item = Item::with('category')->findOrFail($id);
         

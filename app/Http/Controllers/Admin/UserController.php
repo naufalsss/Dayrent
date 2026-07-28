@@ -12,9 +12,35 @@ use Illuminate\Support\Facades\Storage;
 class UserController extends Controller
 {
     // 1. Tampilkan Halaman Utama & List Akun
-    public function index()
+    public function index(Request $request)
     {
-        $users = User::latest()->get();
+        $users = User::latest()
+            // 1. Filter Pencarian Teks (Nama, Email, NIK)
+            ->when($request->search, function($query, $search) {
+                $query->where(function($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                      ->orWhere('email', 'like', "%{$search}%")
+                      ->orWhere('nik', 'like', "%{$search}%");
+                });
+            })
+            // 2. Filter Role
+            ->when($request->role, function($query, $role) {
+                $query->where('role', $role);
+            })
+            // 3. Filter Status KYC
+            ->when($request->kyc_status, function($query, $status) {
+                if ($status === 'verified') {
+                    $query->whereNotNull('nik')->whereNotNull('ktp_image');
+                } elseif ($status === 'unverified') {
+                    $query->where(function($q) {
+                        $q->whereNull('nik')->orWhereNull('ktp_image');
+                    });
+                }
+            })
+            // 4. Paginasi & Mempertahankan parameter URL
+            ->paginate(10)
+            ->withQueryString();
+
         return view('admin.users.index', compact('users'));
     }
 

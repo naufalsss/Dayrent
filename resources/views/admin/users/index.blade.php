@@ -56,6 +56,50 @@
                 Pengguna Sistem Terdaftar
             </h4>
 
+            <!-- Form Search & Filter -->
+            <div class="mb-5 bg-slate-50 border border-slate-200 rounded-xl p-4">
+                <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-col md:flex-row gap-3 items-end">
+                    
+                    <!-- Input Search -->
+                    <div class="flex-1 w-full">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Cari Pengguna</label>
+                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari Nama, Email, atau NIK..." 
+                               class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs focus:border-blue-500 focus:outline-none h-[38px]">
+                    </div>
+
+                    <!-- Filter Role -->
+                    <div class="w-full md:w-40">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Filter Role</label>
+                        <select name="role" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs focus:border-blue-500 focus:outline-none cursor-pointer h-[38px]">
+                            <option value="">Semua Role</option>
+                            <option value="admin" {{ request('role') == 'admin' ? 'selected' : '' }}>Admin</option>
+                            <option value="merchant" {{ request('role') == 'merchant' ? 'selected' : '' }}>Merchant</option>
+                            <option value="user" {{ request('role') == 'user' ? 'selected' : '' }}>User</option>
+                        </select>
+                    </div>
+
+                    <!-- Filter KYC Status -->
+                    <div class="w-full md:w-48">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Status KYC</label>
+                        <select name="kyc_status" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs focus:border-blue-500 focus:outline-none cursor-pointer h-[38px]">
+                            <option value="">Semua Status</option>
+                            <option value="verified" {{ request('kyc_status') == 'verified' ? 'selected' : '' }}>✓ Lengkap (Verified)</option>
+                            <option value="unverified" {{ request('kyc_status') == 'unverified' ? 'selected' : '' }}>— Belum Lengkap</option>
+                        </select>
+                    </div>
+
+                    <!-- Tombol Aksi -->
+                    <div class="flex gap-2 w-full md:w-auto">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs px-4 rounded-lg cursor-pointer h-[38px] transition border-0">
+                            Cari
+                        </button>
+                        <a href="{{ route('admin.users.index') }}" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs px-4 rounded-lg text-center cursor-pointer flex items-center justify-center h-[38px] transition no-underline">
+                            Reset
+                        </a>
+                    </div>
+                </form>
+            </div>
+
             <div class="overflow-x-auto rounded-xl border border-slate-200">
                 <table class="w-full text-left border-collapse">
                     <thead>
@@ -64,7 +108,8 @@
                             <th class="py-3.5 px-5">Email</th>
                             <th class="py-3.5 px-5">Role</th>
                             <th class="py-3.5 px-5">Tanggal Terdaftar</th>
-                            <th class="py-3.5 px-5 text-center w-48">Aksi</th>
+                            <th class="py-3.5 px-5 text-center">Status KYC</th>
+                            <th class="py-3.5 px-5 text-center w-56">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="text-xs font-medium text-slate-600 divide-y divide-slate-100">
@@ -88,13 +133,35 @@
                                     @endif
                                 </td>
                                 <td class="py-3.5 px-5 text-slate-400">{{ $user->created_at->format('d M Y - H:i') }} WIB</td>
+                                {{-- Kolom Status KYC --}}
+                                <td class="py-3.5 px-5 text-center">
+                                    @if($user->nik && $user->ktp_image)
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-emerald-50 text-emerald-600 border border-emerald-200">✓ Lengkap</span>
+                                    @elseif($user->nik || $user->ktp_image)
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-amber-50 text-amber-600 border border-amber-200">⚠ Sebagian</span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-slate-100 text-slate-400">— Belum</span>
+                                    @endif
+                                </td>
                                 <td class="py-3.5 px-5">
                                     <div class="flex items-center justify-center gap-2">
+                                        {{-- Tombol Detail KYC (tampil hanya jika ada data KYC) --}}
+                                        @if($user->nik || $user->ktp_image)
+                                            <button type="button"
+                                                    onclick="openKycModal(
+                                                        '{{ addslashes($user->name) }}',
+                                                        '{{ $user->nik ?? 'Belum diisi' }}',
+                                                        '{{ $user->ktp_image ? asset('storage/' . $user->ktp_image) : '' }}'
+                                                    )"
+                                                    class="bg-violet-50 hover:bg-violet-100 border border-violet-200 text-violet-700 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer whitespace-nowrap">
+                                                Verif
+                                            </button>
+                                        @endif
                                         @if($user->role !== 'admin' || $user->id === auth()->id())
                                             <button type="button" 
                                                     onclick="openEditModal('{{ $user->id }}', '{{ $user->name }}', '{{ $user->email }}', '{{ $user->role }}')" 
                                             class="bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer">
-                                                Edit Akun
+                                                Edit
                                             </button>
                                         @else
                                             <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Terproteksi</span>
@@ -124,6 +191,61 @@
                         @endforelse
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Paginasi -->
+            <div class="mt-4 px-2">
+                {{ $users->links() }}
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL KYC: Penampil Identitas Pengguna (NIK & Foto KTP)     -->
+    <!-- ============================================================ -->
+    <div id="kycModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-2xl w-full max-w-lg overflow-hidden">
+
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🪪</span>
+                    <div>
+                        <h4 class="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Verifikasi Identitas</h4>
+                        <p id="kycModalUserName" class="text-[10px] text-slate-400 mt-0.5"></p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeKycModal()" class="text-slate-400 hover:text-slate-700 bg-transparent border-0 text-sm cursor-pointer font-bold w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 transition">✕</button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                {{-- NIK --}}
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center gap-4">
+                    <div class="w-10 h-10 bg-violet-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <span class="text-lg">🪪</span>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nomor Induk Kependudukan (NIK)</p>
+                        <p id="kycModalNik" class="font-mono text-base font-black text-slate-800 tracking-widest mt-0.5">-</p>
+                    </div>
+                </div>
+
+                {{-- Foto KTP --}}
+                <div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Dokumen Foto KTP</p>
+                    <div id="kycImageWrapper" class="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center" style="min-height: 180px;">
+                        <img id="kycModalKtpImage" src="" alt="Foto KTP Pengguna"
+                             class="w-full h-auto object-contain max-h-72"
+                             onerror="this.closest('#kycImageWrapper').innerHTML='<p class=\'text-xs text-slate-400 font-semibold p-8 text-center\'>📷 Foto KTP tidak tersedia atau belum diunggah</p>';">
+                    </div>
+                    <a id="kycImageFullLink" href="#" target="_blank"
+                       class="mt-2 inline-flex items-center gap-1.5 text-[10px] font-bold text-violet-600 hover:text-violet-800 uppercase tracking-wider">
+                        ↗ Buka Foto Ukuran Penuh
+                    </a>
+                </div>
+            </div>
+
+            <div class="px-6 pb-5">
+                <button type="button" onclick="closeKycModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2.5 rounded-xl transition cursor-pointer border-0 uppercase tracking-wider">Tutup</button>
             </div>
         </div>
     </div>
@@ -216,5 +338,43 @@
         modal.classList.add('hidden');
         modal.classList.remove('flex');
     }
+
+    // ============================================================
+    // FUNGSI MODAL KYC — Penampil Identitas Pengguna
+    // ============================================================
+    function openKycModal(userName, nik, ktpImageSrc) {
+        document.getElementById('kycModalUserName').innerText = 'Identitas: ' + userName;
+        document.getElementById('kycModalNik').innerText = nik || 'Belum diisi';
+
+        const img = document.getElementById('kycModalKtpImage');
+        const fullLink = document.getElementById('kycImageFullLink');
+        const wrapper = document.getElementById('kycImageWrapper');
+
+        if (ktpImageSrc) {
+            // Reset wrapper jika sebelumnya ada error
+            wrapper.innerHTML = '<img id="kycModalKtpImage" src="" alt="Foto KTP Pengguna" class="w-full h-auto object-contain max-h-72" onerror="this.closest(\'#kycImageWrapper\').innerHTML=\'<p class=\'text-xs text-slate-400 font-semibold p-8 text-center\'>📷 Foto KTP tidak tersedia</p>\';">';
+            document.getElementById('kycModalKtpImage').src = ktpImageSrc;
+            fullLink.href = ktpImageSrc;
+            fullLink.classList.remove('hidden');
+        } else {
+            wrapper.innerHTML = '<p class="text-xs text-slate-400 font-semibold p-8 text-center">📷 Foto KTP belum diunggah</p>';
+            fullLink.classList.add('hidden');
+        }
+
+        const modal = document.getElementById('kycModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeKycModal() {
+        const modal = document.getElementById('kycModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    // Tutup modal KYC jika klik di luar area konten
+    document.getElementById('kycModal').addEventListener('click', function(e) {
+        if (e.target === this) closeKycModal();
+    });
     </script>
 @endsection

@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\DB;
 
@@ -77,6 +78,8 @@ class ProfileController extends Controller
             'whatsapp_number' => 'required|string|max:20',
             'current_password' => 'required',
             'new_password' => 'nullable|string|min:8',
+            'nik' => 'nullable|string|max:20',
+            'ktp_image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ]);
 
         // 2. KUNCI UTAMA: Cek apakah password aktif saat ini cocok dengan di database
@@ -89,12 +92,23 @@ class ProfileController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'whatsapp_number' => $request->whatsapp_number,
+            'nik' => $request->nik,
             'updated_at' => now(),
         ];
 
         // 4. Jika user mengisi field password baru, enkripsi lalu masukkan ke array
         if ($request->filled('new_password')) {
             $updateData['password'] = \Illuminate\Support\Facades\Hash::make($request->new_password);
+        }
+
+        // 5. Jika ada file KTP baru yang diupload, hapus yang lama dan simpan yang baru
+        if ($request->hasFile('ktp_image')) {
+            // Hapus foto KTP lama dari storage jika sudah ada
+            if ($user->ktp_image && Storage::disk('public')->exists($user->ktp_image)) {
+                Storage::disk('public')->delete($user->ktp_image);
+            }
+            // Simpan foto baru ke folder ktp/ di storage disk public
+            $updateData['ktp_image'] = $request->file('ktp_image')->store('ktp', 'public');
         }
 
         // 5. Eksekusi update langsung ke tabel users

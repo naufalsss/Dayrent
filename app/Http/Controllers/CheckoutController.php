@@ -11,6 +11,16 @@ class CheckoutController extends Controller
 {
     public function storeCheckout(Request $request, $id)
     {
+        // =========================================================================
+        // GATEKEEPER KYC (Server-Side): Proteksi dari request POST langsung
+        // =========================================================================
+        $user = auth()->user();
+        if (empty($user->nik) || empty($user->ktp_image)) {
+            return redirect('/profile/complete')
+                ->with('error', 'Akses Ditolak! Harap lengkapi NIK dan Foto KTP Anda sebelum melakukan penyewaan unit.');
+        }
+        // =========================================================================
+
         $request->validate([
             'customer_name' => 'required|string|max:255',
             'whatsapp_number' => 'required|string|max:20',

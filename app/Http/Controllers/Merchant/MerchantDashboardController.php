@@ -118,7 +118,14 @@ class MerchantDashboardController extends Controller
 
         $rentals = DB::table('rentals')
             ->join('items', 'rentals.item_id', '=', 'items.id')
-            ->select('rentals.*', 'items.name as item_name', 'items.image as item_image')
+            ->join('users', 'rentals.user_id', '=', 'users.id') // [KYC] Join ke tabel users untuk data identitas penyewa
+            ->select(
+                'rentals.*',
+                'items.name as item_name',
+                'items.image as item_image',
+                'users.nik as customer_nik',          // [KYC] NIK penyewa
+                'users.ktp_image as customer_ktp_image' // [KYC] Foto KTP penyewa
+            )
             ->where(function($q) use ($merchantId) {
                 $q->where('rentals.merchant_id', $merchantId)
                   ->orWhere('items.user_id', $merchantId);
